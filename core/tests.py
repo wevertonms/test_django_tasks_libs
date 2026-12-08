@@ -21,7 +21,11 @@ class HomeTests(TestCase):
 
     @patch("core.views.dispatch")
     def test_invalid_input_does_not_dispatch(self, dispatch):
-        for data in ({"lib": "nope", "n": "3"}, {"lib": "huey", "n": "abc"}, {"lib": "huey", "n": "-1"}):
+        for data in (
+            {"lib": "nope", "n": "3"},
+            {"lib": "huey", "n": "abc"},
+            {"lib": "huey", "n": "-1"},
+        ):
             with self.subTest(data=data):
                 response = self.client.post(reverse("home"), data)
                 self.assertRedirects(response, reverse("home"))

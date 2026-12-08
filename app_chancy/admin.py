@@ -1,7 +1,5 @@
 from django.contrib import admin
 
-from core.models import Report
-
 
 @admin.action(description="Enqueue generate_report via Chancy")
 def enqueue_chancy_generate_report(modeladmin, request, queryset):
