@@ -1,0 +1,112 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disparar tarefas</title>
+  {% if running %}<meta http-equiv="refresh" content="1">{% endif %}
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 1000px; padding: 24px; color: #1f2328; }
+    h1 { margin-block-start: 0; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+      inline-size: 1px !important; block-size: 1px !important; margin: -1px !important;
+      padding: 0 !important; border: 0 !important; white-space: nowrap !important;
+    }
+    .dispatch-list { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 8px; }
+    .dispatch-list form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lib-name { font-weight: 600; min-inline-size: 11rem; }
+    input, button { font: inherit; font-size: max(1rem, 1em); }
+    input[type=number] { inline-size: 5rem; min-block-size: 3rem; padding: .5rem; box-sizing: border-box; }
+    button { min-block-size: 3rem; min-inline-size: 3rem; padding: .5rem 1rem; cursor: pointer; }
+    :where(a, button, input):focus-visible { outline: 3px solid #0969da; outline-offset: 2px; }
+    .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(500px, 80vh); container-type: inline-size; }
+    table { inline-size: 100%; border-collapse: separate; border-spacing: 0; margin-block-end: 32px; }
+    caption { text-align: start; padding-block-end: 8px; color: #656d76; font-size: .875rem; }
+    th, td { padding: 8px 10px; border-block-end: 1px solid #d0d7de; text-align: start; }
+    thead th { position: sticky; inset-block-start: 0; z-index: 1; background: #f6f8fa; font-size: .875rem; }
+    tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: #fff; }
+    .msg { padding: 10px 12px; border-radius: 6px; margin-block-end: 12px; }
+    .success { background: #dafbe1; }
+    .error { background: #ffebe9; }
+    .running { color: #9a6700; }
+    .finished { color: #1a7f37; }
+    .failed { color: #cf222e; }
+    .muted { color: #656d76; }
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr { margin-block-end: 1rem; border: 1px solid #d0d7de; border-radius: 6px; }
+      tbody th { position: sticky; inset-block-start: 0; background: #f6f8fa; }
+      td { border-block-end: 0; }
+      td::before { content: var(--label); font-weight: 600; margin-inline-end: .25rem; }
+      td:nth-child(2) { --label: "Biblioteca: "; }
+      td:nth-child(3) { --label: "Status: "; }
+      td:nth-child(4) { --label: "Duração: "; }
+      td:nth-child(5) { --label: "Criado: "; }
+      td:nth-child(6) { --label: "Início: "; }
+      td:nth-child(7) { --label: "Fim: "; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Disparar tarefas</h1>
+    <p class="muted">Enfileira <code>generate_report(n)</code> na biblioteca escolhida. Cada worker roda em seu próprio container. <a href="{% url 'admin:index' %}">Admin</a></p>
+
+    <div role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="msg {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+
+    <ul class="dispatch-list" role="list">
+      {% for key, label in libs %}
+        <li>
+          <form method="post" aria-labelledby="lib-{{ key }}">
+            {% csrf_token %}
+            <input type="hidden" name="lib" value="{{ key }}">
+            <span class="lib-name" id="lib-{{ key }}">{{ label }}</span>
+            <label for="n-{{ key }}">Duração (s)</label>
+            <input type="number" id="n-{{ key }}" name="n" value="5" min="0" max="3600" required>
+            <button type="submit">Disparar<span class="visually-hidden"> via {{ label }}</span></button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <h2 id="reports-heading">Últimos reports</h2>
+    <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="reports-heading">
+      <table>
+        <caption>Últimos 20 reports</caption>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Biblioteca</th>
+            <th scope="col">Status</th>
+            <th scope="col">Duração</th>
+            <th scope="col">Criado</th>
+            <th scope="col">Início</th>
+            <th scope="col">Fim</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for report in reports %}
+            <tr>
+              <th scope="row">{{ report.id }}</th>
+              <td>{{ report.get_source_display }}</td>
+              <td class="{{ report.status }}">{{ report.get_status_display }}</td>
+              <td>{{ report.duration_seconds }}s</td>
+              <td>{{ report.created_at|date:"H:i:s" }}</td>
+              <td>{{ report.started_at|date:"H:i:s"|default:"—" }}</td>
+              <td>{{ report.finished_at|date:"H:i:s"|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="muted">Nenhum report ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

@@ -73,6 +73,10 @@ usuário `postgres`/`postgres`
 
 ### Disparar tasks
 
+Pela home <http://localhost:8080/>: escolha a biblioteca, informe a duração e
+clique em **Disparar**. A página lista os últimos 20 reports e se atualiza
+sozinha enquanto houver task rodando.
+
 Pelo terminal (no container web):
 
 ```bash
@@ -122,11 +126,24 @@ Além de `core.Report`, cada lib expõe seus models nativos de monitoramento:
 
 ## Desenvolvimento local (fora do Docker)
 
+Só o Postgres/Redis rodam em container; web e workers rodam nativos com `uv`:
+
 ```bash
-uv sync                                  # cria .venv com Python 3.12
-export POSTGRES_HOST=localhost
-export POSTGRES_PORT=5433                # porta do compose (ou a sua)
-export REDIS_URL=redis://localhost:6379/0  # Redis local para o django-rq
+uv sync
+./dev.sh up                  # sobe db+redis, migra e inicia web + 8 workers
+./dev.sh logs worker_flexiq  # log de um processo (web, worker_huey, ...)
+./dev.sh down                # para tudo (processos + containers)
+```
+
+- Web/Admin: <http://localhost:8080/> (`admin` / `admin`)
+- Logs em `.run/<nome>.log`, PIDs em `.run/<nome>.pid`
+- Env vars (Postgres, Redis, superuser) ficam no topo do `dev.sh`
+
+Equivalente manual:
+
+```bash
+docker compose up -d --wait db redis
+export POSTGRES_HOST=localhost POSTGRES_PORT=5433
 uv run python manage.py migrate
 uv run python manage.py run_huey         # worker huey (um terminal por worker)
 uv run python manage.py rundramatiq -p 1 -t 2
