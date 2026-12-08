@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Roda a app com Python nativo (uv). Docker só para Postgres/Redis.
-# Uso: ./dev.sh up | down | logs [nome]
+# Uso: ./dev.sh up | down | logs [nome] | check
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -58,5 +58,6 @@ case "${1:-up}" in
   up) up ;;
   down) down ;;
   logs) tail -n 50 -f "$RUN_DIR/${2:-web}.log" ;;
-  *) echo "uso: ./dev.sh up|down|logs [nome]" >&2; exit 1 ;;
+  check) uv run ty check ;;
+  *) echo "uso: ./dev.sh up|down|logs [nome]|check" >&2; exit 1 ;;
 esac

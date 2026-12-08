@@ -27,7 +27,14 @@ project-includes = [
     "**/*.ipynb",
 ]
 
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.uv]
+default-groups = ["typing"]
+
 [dependency-groups]
 typing = [
     "django-stubs>=6.1.1",
+    "ty>=1.0.0",
 ]

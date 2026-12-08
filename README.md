@@ -133,6 +133,7 @@ uv sync
 ./dev.sh up                  # sobe db+redis, migra e inicia web + 8 workers
 ./dev.sh logs worker_flexiq  # log de um processo (web, worker_huey, ...)
 ./dev.sh down                # para tudo (processos + containers)
+./dev.sh check               # type check com ty (django-stubs)
 ```
 
 - Web/Admin: <http://localhost:8080/> (`admin` / `admin`)
