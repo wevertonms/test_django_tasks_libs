@@ -1,0 +1,63 @@
+[tools]
+uv = "0.13.13"
+
+[env]
+_.file = ".env"
+
+[tasks.setup]
+description = "Cria o .env e instala as dependências"
+run = '''
+set -euo pipefail
+[ -f .env ] || cp .env.example .env
+uv sync
+'''
+
+[tasks.up]
+description = "Sobe db+redis, migra e inicia web + 8 workers"
+run = '''
+set -euo pipefail
+docker compose up -d --wait db redis
+./entrypoint.sh true  # migrate + superuser + chancy migrate + schema dramatiq-pg
+mkdir -p .run
+procs() {
+  echo "web|.venv/bin/python manage.py runserver 0.0.0.0:$PORT"
+  echo "worker_huey|.venv/bin/python manage.py run_huey"
+  echo "worker_dramatiq|.venv/bin/python manage.py rundramatiq -p 1 -t 2"
+  echo "worker_q2|.venv/bin/python manage.py qcluster"
+  echo "worker_tasks_db|.venv/bin/python manage.py db_worker --no-reload"
+  echo "worker_chancy|env PYTHONPATH=. .venv/bin/chancy --app chancy_instance.chancy worker start"
+  echo "worker_procrastinate|.venv/bin/python manage.py procrastinate worker"
+  echo "worker_flexiq|.venv/bin/python manage.py flexiq_worker"
+  echo "worker_rq|.venv/bin/python manage.py rqworker default"
+}
+procs | while IFS='|' read -r name cmd; do
+  setsid nohup bash -c "exec $cmd" >".run/$name.log" 2>&1 &
+  echo $! >".run/$name.pid"
+done
+echo "App:   http://localhost:$PORT/  (admin: admin/admin)"
+echo "Logs:  mise run logs [nome]   Parar: mise run down"
+'''
+
+[tasks.down]
+description = "Para processos e containers"
+run = '''
+set -euo pipefail
+for pidfile in .run/*.pid; do
+  [ -e "$pidfile" ] || continue
+  kill -- "-$(cat "$pidfile")" 2>/dev/null || true
+done
+rm -rf .run
+docker compose stop db redis
+'''
+
+[tasks.logs]
+description = "Segue o log de um processo (padrão: web)"
+usage = 'arg "[nome]" help="Processo: web, worker_huey, ..." default="web"'
+run = 'tail -n 50 -f ".run/$usage_nome.log"'
+
+[tasks.check]
+description = "Type check com ty"
+run = 'uv run ty check'
+
+[hooks]
+postinstall = { task = "setup" }

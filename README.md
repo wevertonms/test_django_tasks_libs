@@ -129,16 +129,16 @@ Além de `core.Report`, cada lib expõe seus models nativos de monitoramento:
 Só o Postgres/Redis rodam em container; web e workers rodam nativos com `uv`:
 
 ```bash
-uv sync
-./dev.sh up                  # sobe db+redis, migra e inicia web + 8 workers
-./dev.sh logs worker_flexiq  # log de um processo (web, worker_huey, ...)
-./dev.sh down                # para tudo (processos + containers)
-./dev.sh check               # type check com ty (django-stubs)
+mise install                 # instala uv e roda setup (uv sync + .env)
+mise run up                  # sobe db+redis, migra e inicia web + 8 workers
+mise run logs worker_flexiq  # log de um processo (web, worker_huey, ...)
+mise run down                # para tudo (processos + containers)
+mise run check               # type check com ty (django-stubs)
 ```
 
 - Web/Admin: <http://localhost:8080/> (`admin` / `admin`)
 - Logs em `.run/<nome>.log`, PIDs em `.run/<nome>.pid`
-- Env vars (Postgres, Redis, superuser) ficam no topo do `dev.sh`
+- Env vars (Postgres, Redis, superuser) ficam no `.env`
 
 Equivalente manual:
 
