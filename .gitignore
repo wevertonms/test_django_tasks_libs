@@ -12,5 +12,6 @@ wheels/
 # Local runtime files
 db.sqlite3
 staticfiles/
+.run/
 .pi/
-huey-stats.db
+huey-stats.db*

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd /app
+cd "$(dirname "$0")"
 source .venv/bin/activate
 
 export DATABASE_URL="${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-tasks}}"
@@ -46,7 +46,7 @@ fi
 
 echo "Running Chancy migrations..."
 n=0
-until PYTHONPATH=/app DJANGO_SETTINGS_MODULE=config.settings chancy --app chancy_instance.chancy misc migrate; do
+until PYTHONPATH="$PWD" DJANGO_SETTINGS_MODULE=config.settings chancy --app chancy_instance.chancy misc migrate; do
   n=$((n + 1))
   if [ "$n" -ge 10 ]; then
     echo "chancy migrate failed after $n attempts."
