@@ -28,9 +28,12 @@ services:
   web:
     build: .
     image: test-django-tasks-libs
-    command: python manage.py runserver 0.0.0.0:8000
+    command: >
+      sh -c "python manage.py flexiq_dashboard --host 0.0.0.0 --port 8002 &
+             exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000"
     ports:
       - "8080:8000"
+      - "8082:8002"
     environment: &app-env
       POSTGRES_DB: tasks
       POSTGRES_USER: postgres

@@ -64,6 +64,8 @@ docker compose up -d
 ```
 
 - Web/Admin: <http://localhost:8080/admin/>
+- Dashboard Chancy (montado no mesmo processo ASGI do Django): <http://localhost:8080/chancy/>
+- Dashboard FlexiQ (SPA, processo separado no mesmo container `web`): <http://localhost:8082/>
 - Login: `admin` / `admin` (configurável via `DJANGO_SUPERUSER_*` no Compose)
 - Postgres do compose: `localhost:5433` (mapeado para o host), banco `tasks`,
 usuário `postgres`/`postgres`
@@ -123,6 +125,23 @@ Além de `core.Report`, cada lib expõe seus models nativos de monitoramento:
 | procrastinate | `ProcrastinateJob` (`procrastinate.contrib.django`) |
 | flexiq | Dashboard, Jobs, Dead Letters (`flexiq.contrib.django`) |
 | django-rq | Dashboard em <http://localhost:8080/django-rq/> (filas, jobs, workers) |
+
+### Dashboard nativo do Chancy
+
+O dashboard/API do Chancy (`chancy[web]`, plugin `chancy.plugins.api`) é montado
+em `/chancy/` no mesmo processo ASGI do Django por `config/asgi.py`:
+
+- Autenticação via `DjangoAuthBackend`: aceita apenas superusuários do Django
+  (`admin` / `admin` neste projeto); o token é assinado com `settings.SECRET_KEY`.
+- Rotas `/chancy/*` (HTTP e WebSocket) vão para o app Starlette; o restante vai
+  para o Django. O lifespan abre/fecha o pool do Chancy e mantém o listener
+  `LISTEN/NOTIFY` para os eventos em tempo real.
+- Exige um servidor ASGI (`uvicorn config.asgi:application`), não o `runserver`
+  WSGI. No Docker Compose o serviço `web` roda
+  `flexiq_dashboard` (porta 8002) em background e `uvicorn` (porta 8000).
+- Também dá para rodar avulso por
+  `chancy --app chancy_instance.chancy worker web --host 0.0.0.0 --port 8001`
+  (senha temporária aleatória no log).
 
 ## Desenvolvimento local (fora do Docker)
 

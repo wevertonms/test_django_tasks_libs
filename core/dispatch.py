@@ -35,7 +35,9 @@ def dispatch(lib: str, n: int) -> str:
         result = generate_report.defer(n=n)
     elif lib == "flexiq":
         from app_flexiq.tasks import generate_report
+        from flexiq.contrib.django.settings import get_queue
 
+        get_queue()
         job = generate_report.delay(n)
         result = job.id
     elif lib == "rq":

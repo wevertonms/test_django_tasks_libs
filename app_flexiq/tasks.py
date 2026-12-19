@@ -1,12 +1,10 @@
 import time
 
 from asgiref.sync import sync_to_async
-from flexiq.contrib.django.settings import get_queue
-
-queue = get_queue()
+from flexiq.registry import task
 
 
-@queue.task(max_retries=3)
+@task(max_retries=3)
 @sync_to_async
 def generate_report(n: int):
     from django.utils import timezone
